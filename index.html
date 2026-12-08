@@ -222,6 +222,10 @@ body.apresentando main{padding-bottom:60px}
 .ct.sem .ct-t.bp{font-size:11.5px}.ct.sem .ct-t.bp td{padding:2px 8px}.ct.sem .ct-t.dmpl{font-size:13px}
 @media print{.slide.divisoria{height:210mm;min-height:210mm}}
 .sh h2.longo{font-size:24px}
+.anx{display:grid;grid-template-columns:330px 1fr;gap:16px;align-items:start;margin-bottom:10px}.anx .card{padding:10px 12px}.anx .card h4{font-size:13px;margin:0 0 4px}
+.anxt{font-size:12px;width:100%}.anxt th{background:#0F4D2A;color:#fff;font-size:10.5px;padding:4px 6px;white-space:nowrap}.anxt td{padding:3.5px 6px;white-space:nowrap}.anxt td:first-child{white-space:normal;max-width:320px}
+.anxt td.av{color:#5b6b60;font-size:10px}.anxt tr.tot td{background:#E3EFDA;font-weight:700}.anxt tr:nth-child(even):not(.tot) td{background:#F7FAF5}.anxt .tagm{font-size:9px}
+.anx.cp{grid-template-columns:330px 1fr}.anx.cp .anxt{font-size:11px}.anx.cp .anxt td{padding:2.5px 6px}
 /* slide fantasma: só na tela */
 .slide.fantasma{border:2px dashed #C9A227;background:#FFFDF5}
 @media print{.slide.fantasma,.slide:has(.cola:not(.tem)){display:none!important}}
@@ -316,11 +320,13 @@ li.ia.up i{background:#e0f2ef;color:#0A8A8F}li.ia.down i{background:#fbe9e6;colo
     <h5>FCA da reunião com os gestores</h5>
     <textarea id="fca-texto" class="ctx-side fca-in" placeholder="Cole aqui o resumo da transcrição, um gestor por parágrafo:&#10;Daniel: ACC com R$ 140 mil a liquidar…&#10;Luiz: Impacto de R$ 1,3 mi no IRPJ…"></textarea>
     <p class="hint">Cada "Nome: texto" vira um bloco nos slides de FCA. Linhas sem nome continuam o gestor anterior.</p>
+    <h5>Como ler as tabelas</h5>
+    <p class="hint">AV ou % = parte da receita do período. AH = variação entre os anos. Nos slides de caixa (financeiro e saídas), clique numa linha com ▸ ou num mini-gráfico para abrir as contas.</p>
     <h5>Comercial</h5>
     <p class="hint">Nos slides de metas comerciais, clique no quadro e cole o print (Ctrl+V).</p>
     <h5 class="so-pronto">Sumário</h5><nav id="indice"></nav>
     <p class="hint">Os arquivos são lidos só neste navegador. Nada é enviado para a internet.</p>
-    <p class="hint" style="opacity:.7">Versão 08/12/2026 09:59</p>
+    <p class="hint" style="opacity:.7">Versão 08/12/2026 12:40</p>
   </aside>
   <main>
     <div id="drop">
@@ -3025,15 +3031,15 @@ window.KNDPptx = (() => {
     return `<table class="tb num drill"><thead>${head}</thead><tbody>${tot}${linhasDrill(nodes, 1, ys, mm)}</tbody></table>`;
   }
   // mini-gráficos ano a ano por grupo (ou pelas maiores contas quando não há grupos)
-  function minis(nodes, ys, mm) {
+  function minis(nodes, ys, mm, alto) {
     let itens = nodes.filter(n => n.kids && ys.some(y => Math.abs(ytd(n.y[y])) > 0.5));
     if (itens.length < 2) itens = leaves(nodes).map(l => l.node).filter(n => !n.memo && !n.ajuste && !n.contra && ys.some(y => Math.abs(ytd(n.y[y])) > 0.5))
       .sort((a, bb) => Math.max(...ys.map(y => Math.abs(ytd(bb.y[y])))) - Math.max(...ys.map(y => Math.abs(ytd(a.y[y]))))).slice(0, 4);
     itens = itens.slice(0, 8);
     if (!itens.length) return '';
     const cols = itens.length <= 2 ? 2 : itens.length <= 3 ? 3 : 4;
-    const W = cols === 2 ? 320 : cols === 3 ? 260 : 220, Hh = itens.length > 4 ? 150 : 200;
-    return `<div class="minis c${cols}">${itens.map(n => `<div class="mini" data-tg="${n.kids ? n.id : ''}"><h5 title="${esc(n.name)}">${esc(n.name)}</h5>${Charts.anual(ys.map(y => ({ label: String(y), value: ytd(n.y[y]), color: corAno(y, ys) })), { fmt: fmtK, w: W, h: Hh, menorMelhor: mm })}</div>`).join('')}</div>`;
+    const W = cols === 2 ? 320 : cols === 3 ? 260 : 220, Hh = alto ? (itens.length > 4 ? 200 : 330) : itens.length > 4 ? 150 : 200;
+    return `<div class="minis c${cols}">${itens.map(n => `<div class="mini" data-tg="${n.kids ? n.id : ''}"><h5 title="${esc(n.name)}">${esc(n.name)}</h5>${Charts.anual(ys.map(y => ({ label: String(y), value: ytd(n.y[y]), color: corAno(y, ys), sub: fmtAV(av(ytd(n.y[y]), y)) })), { fmt: fmtK, w: W, h: Hh + 14, menorMelhor: mm })}</div>`).join('')}</div>`;
   }
   function sBlocoN1(k, id, titulo, o = {}) {
     const c = cx(), n1 = c.n1[k], ys = anos3(c.years);
@@ -3045,13 +3051,51 @@ window.KNDPptx = (() => {
     const l = a[a.length - 1], p = a[a.length - 2];
     const topo = `<div class="split"><div class="card"><h4>Total · acumulado por ano</h4>${Charts.anual(a, { fmt: fmtC, w: 380, h: 270, menorMelhor: mm })}</div>
       <div class="card"><h4>Por grupo · ano a ano</h4>${minis(nodes, ys, mm)}</div></div>`;
-    return slide(id, 'Regime de caixa', titulo, topo + `<div class="tbtools no-print"><button class="bt mini" data-abrir="${id}">Abrir todas as contas</button><button class="bt mini" data-fechar="${id}">Só os grupos</button></div>` + tabelaDrill(k, nodes, total) + '<p class="hint">AV = % da receita do período. AH = variação entre anos. Clique numa linha com ▸ (ou num mini-gráfico) para abrir as contas.</p>',
+    const tabela = o.semTabela ? '' : `<div class="tbtools no-print"><button class="bt mini" data-abrir="${id}">Abrir todas as contas</button><button class="bt mini" data-fechar="${id}">Só os grupos</button></div>` + tabelaDrill(k, nodes, total);
+    const topo2 = o.semTabela ? `<div class="split"><div class="card"><h4>Total · acumulado por ano</h4>${Charts.anual(a, { fmt: fmtC, w: 380, h: 470, menorMelhor: mm })}</div>
+      <div class="card"><h4>Por grupo · ano a ano · % da receita embaixo de cada ano</h4>${minis(nodes, ys, mm, true)}</div></div>` : topo;
+    return slide(id, 'Regime de caixa', titulo, topo2 + tabela,
       { sub: `${fmtC(l.value)} no acumulado (${fmtAV(av(l.value, c.cur))} da receita)${p ? `, ${fmtP(pct(l.value, p.value))} vs ${p.label}` : ''}.` });
+  }
+  // analítico das despesas no padrão da apresentação: por grupo, gráfico dos 3 anos com % da receita + tabela de contas com valor e % da receita
+  function sAnalitico(k, titulo) {
+    const c = cx(), ys = anos3(c.years), tem = n => ys.some(y => Math.abs(ytd(n.y[y])) > 0.5);
+    const unidades = [];
+    (c.kids[k] || []).filter(tem).forEach(g => {
+      const filhos = (g.kids || []).filter(tem);
+      if (filhos.some(f => (f.kids || []).some(tem))) { // grupo grande (ex.: despesas com pessoal): uma unidade por subgrupo
+        const soltos = [];
+        filhos.forEach(f => (f.kids || []).some(tem) ? unidades.push({ nome: f.name, pai: g.name, total: f, linhas: leaves(f.kids).map(l => l.node).filter(tem) }) : soltos.push(f));
+        if (soltos.length) { const y0 = {}; ys.forEach(y => { y0[y] = zeros(12).map((_, m) => soltos.reduce((a, f) => a + ((f.y[y] || [])[m] || 0), 0)); }); unidades.push({ nome: 'Outras de ' + g.name.toLowerCase(), pai: g.name, total: { y: y0 }, linhas: soltos }); }
+      } else unidades.push({ nome: g.name, total: g, linhas: filhos.length ? filhos : [g] });
+    });
+    if (!unidades.length) return '';
+    const MAX = 20, pAV = (v, y) => { const a = av(v, y); return a == null ? '-' : fmtAV(a); };
+    const val = v => Math.abs(v) < 0.5 ? '-' : v < 0 ? `(${fmtN(-v)})` : fmtN(v);
+    const linha = (n, cls, nome) => { const v = ys.map(y => ytd(n.y[y])), ah = v.length > 1 && Math.abs(v[v.length - 2]) > 0.5 ? pct(v[v.length - 1], v[v.length - 2]) : null;
+      const tag = n.memo || n.ajuste || n.contra ? ' <em class="tagm">ajuste que se anula</em>' : '';
+      return `<tr class="${cls || ''}"><td>${esc(nome || n.name)}${tag}</td>${v.map((x, i) => `<td>${val(x)}</td><td class="av">${pAV(x, ys[i])}</td>`).join('')}<td class="${ah == null ? '' : (ah > 0 ? 'vn' : 'vp')}">${ah == null ? '–' : fmtP(ah)}</td></tr>`; };
+    const bloco = (u, linhas, compacto, cont) => {
+      const a = serieAnos(y => u.total.y[y], c.years, { sub: y => `${fmtAV(av(ytd(u.total.y[y]), y))} da receita` });
+      return `<div class="anx${compacto ? ' cp' : ''}"><div class="card"><h4>${esc(u.nome)}${cont ? ' (cont.)' : ''}</h4>${Charts.anual(a, { fmt: nN, w: 360, h: compacto ? 200 : 360, menorMelhor: true })}</div>
+        <table class="tb num anxt"><thead><tr><th>Descrição conta</th>${ys.map(y => `<th>${y}</th><th>%</th>`).join('')}<th>AH ${String(ys[ys.length - 2] || '').slice(2)}→${String(ys[ys.length - 1]).slice(2)}</th></tr></thead>
+        <tbody>${linha(u.total, 'tot', u.nome)}${linhas.map(n => linha(n)).join('')}</tbody></table></div>`;
+    };
+    // paginação: grupo com até 9 contas divide o slide com o próximo pequeno; grupo grande quebra em blocos de 20
+    const pags = []; let i = 0;
+    while (i < unidades.length) {
+      const u = unidades[i], nx = unidades[i + 1];
+      if (u.linhas.length <= 9 && nx && nx.linhas.length <= 9) { pags.push([[u, u.linhas, true], [nx, nx.linhas, true]]); i += 2; continue; }
+      for (let p0 = 0; p0 < u.linhas.length; p0 += MAX) pags.push([[u, u.linhas.slice(p0, p0 + MAX), false, p0 > 0]]);
+      i++;
+    }
+    return pags.map((pg, n) => slide(`cx-anx-${k.toLowerCase()}-${n + 1}`, 'Regime de caixa', titulo, pg.map(b => bloco(...b)).join(''),
+      { faixa: 'Regime de caixa · ' + pg.map(b => b[0].pai ? `${b[0].pai} · ${b[0].nome}` : b[0].nome).join(' + ') })).join('');
   }
   function slidesCaixaDetalhe() {
     const c = cx(); let h = '';
-    h += sBlocoN1('VAR', 'cx-var', 'Despesas variáveis');
-    h += sBlocoN1('FIX', 'cx-fix', 'Despesas fixas');
+    h += sBlocoN1('VAR', 'cx-var', 'Despesas variáveis', { semTabela: true }) + sAnalitico('VAR', 'Despesa Variável');
+    h += sBlocoN1('FIX', 'cx-fix', 'Despesas fixas', { semTabela: true }) + sAnalitico('FIX', 'Despesa Fixa');
     h += sBlocoN1('FIN', 'cx-fin', 'Financeiro · receitas e despesas', { menorMelhor: false });
     h += sBlocoN1('PE', 'cx-pe', 'Entradas patrimoniais e financeiras', { menorMelhor: false });
     (c.kids.PS || []).filter(n => n.kids).forEach((n, i) => { h += sBlocoN1('PS', 'cx-ps-' + i, n.name, { nodes: n.kids, total: n }); });
@@ -3167,7 +3211,7 @@ window.KNDPptx = (() => {
     const r = M().ref, y = M().ano, dd = new Date(Date.UTC(y, r + 1, 0)).getUTCDate(), r2 = Math.min(r + 1, 11);
     const slots = [[`meta-${r}-m`, `Relatório de Metas Comerciais – ${y} (${dd}/${String(r + 1).padStart(2, '0')}/${String(y).slice(2)})`], [`meta-${r}-y`, `Relatório de Metas Comerciais – ${y} YTD (${String(r + 1).padStart(2, '0')}/${y})`]];
     if (r2 > r) slots.push([`meta-${r2}-m`, `Relatório de Metas Comerciais – ${y} (${String(r2 + 1).padStart(2, '0')}/${String(y).slice(2)})`], [`meta-${r2}-y`, `Relatório de Metas Comerciais – ${y} YTD (${String(r2 + 1).padStart(2, '0')}/${y})`]);
-    return slots.map(([k, t]) => slide('cm-' + k, 'Comercial', t, `<div class="cola${ST.prints[k] ? ' tem' : ''}" contenteditable="true" data-cola="${k}" title="Clique e cole o print (Ctrl+V)">${ST.prints[k] ? `<img src="${ST.prints[k]}" alt="">` : 'Clique aqui e cole o print do relatório comercial (Ctrl+V).<br><small>Sem print, este slide não vai para o PDF.</small>'}</div>`, { faixa: 'B.O', tag: acumTxt() })).join('');
+    return slots.map(([k, t]) => slide('cm-' + k, 'Comercial', t, `<div class="cola${ST.prints[k] ? ' tem' : ''}" contenteditable="true" data-cola="${k}" title="Clique e cole o print (Ctrl+V)">${ST.prints[k] ? `<img src="${ST.prints[k]}" alt="">` : 'Clique aqui e cole o print do relatório comercial (Ctrl+V).<br><small>Sem print, este slide não vai para o PDF.</small>'}</div>`, { faixa: 'Metas comerciais', tag: acumTxt() })).join('');
   }
 
   // ---------------- ORÇADO × REALIZADO (padrão da apresentação: mês e acumulado)
